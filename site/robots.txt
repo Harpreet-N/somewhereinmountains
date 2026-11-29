@@ -23,4 +23,4 @@ Allow: /
 User-agent: *
 Allow: /
 
-Sitemap: https://somewhereinmountains.vercel.app/sitemap.xml
+Sitemap: https://www.somewhereinmountains.com/sitemap.xml

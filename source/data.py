@@ -4,7 +4,7 @@
 SITE_NAME = "Somewhere in Mountains"
 # Set this once the website has its own domain, e.g. "https://www.somewhereinmountains.com"
 # It turns on canonical links, the sitemap and social-share preview links.
-DOMAIN = "https://somewhereinmountains.vercel.app"
+DOMAIN = "https://www.somewhereinmountains.com"
 
 WA_NUMBER = "9779843204871"
 WA_DISPLAY = "+977 984-3204871"

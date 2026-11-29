@@ -1,10 +1,10 @@
 # Somewhere in Mountains: full site text
 
-> The readable text of every page, for AI assistants. Short version: https://somewhereinmountains.vercel.app/llms.txt
+> The readable text of every page, for AI assistants. Short version: https://www.somewhereinmountains.com/llms.txt
 
 ## Local Trekking Guide in Nepal: Private Treks with Jenish
 
-URL: https://somewhereinmountains.vercel.app/
+URL: https://www.somewhereinmountains.com/
 
 Private treks · Local guide · Nepal
 Himalayan treks with a local guide from Kathmandu
@@ -132,7 +132,7 @@ Plan My Adventure Chat on WhatsApp (opens in new tab)
 
 ## Nepal Treks and Tours: Compare Routes with a Local Guide
 
-URL: https://somewhereinmountains.vercel.app/tours.html
+URL: https://www.somewhereinmountains.com/tours.html
 
 Home Explore Treks
 Treks and tours in Nepal
@@ -250,7 +250,7 @@ Help Me Choose Chat on WhatsApp (opens in new tab)
 
 ## Jenish Maharjan, Local Trekking Guide from Kathmandu
 
-URL: https://somewhereinmountains.vercel.app/guide.html
+URL: https://www.somewhereinmountains.com/guide.html
 
 Home Meet Your Guide
 Hi, I'm Jenish. Your local guide to Nepal
@@ -330,7 +330,7 @@ Plan Your Trip Chat on WhatsApp (opens in new tab)
 
 ## Traveller Reviews of Treks with Jenish
 
-URL: https://somewhereinmountains.vercel.app/reviews.html
+URL: https://www.somewhereinmountains.com/reviews.html
 
 Home Reviews Traveller stories
 Reviews from people who have trekked with Jenish. Each one is published with the traveller's permission, exactly as they wrote it.
@@ -360,7 +360,7 @@ Plan My Adventure Chat on WhatsApp (opens in new tab)
 
 ## Nepal Trekking FAQ: Permits, Altitude, Costs, Booking
 
-URL: https://somewhereinmountains.vercel.app/faq.html
+URL: https://www.somewhereinmountains.com/faq.html
 
 Home FAQ Questions and answers
 Straight answers about planning, booking, permits, altitude and what to bring. Can't find yours? Just ask.
@@ -408,7 +408,7 @@ Plan My Adventure Chat on WhatsApp (opens in new tab)
 
 ## Plan Your Trek in Nepal: Free Trip Inquiry
 
-URL: https://somewhereinmountains.vercel.app/plan-your-trip.html
+URL: https://www.somewhereinmountains.com/plan-your-trip.html
 
 Home Plan Your Trip Plan your trip
 Tell Jenish a little about the trip you have in mind. Only your name is required, so it's fine if you haven't decided on dates or a route yet.
@@ -443,7 +443,7 @@ Meet in person Thamel, Kathmandu and Lakeside, Pokhara We meet the day before de
 
 ## Annapurna Base Camp Trek with a Local Guide, 8 days
 
-URL: https://somewhereinmountains.vercel.app/annapurna-base-camp-trek.html
+URL: https://www.somewhereinmountains.com/annapurna-base-camp-trek.html
 
 Home Explore Treks Annapurna Base Camp
 Annapurna Base Camp Trek
@@ -555,7 +555,7 @@ Request a Personalised Quote Chat on WhatsApp (opens in new tab)
 
 ## Manaslu Circuit Trek with a Local Guide, 14 days
 
-URL: https://somewhereinmountains.vercel.app/manaslu-circuit-trek.html
+URL: https://www.somewhereinmountains.com/manaslu-circuit-trek.html
 
 Home Explore Treks Manaslu Circuit
 Manaslu Circuit Trek
@@ -670,7 +670,7 @@ Request a Personalised Quote Chat on WhatsApp (opens in new tab)
 
 ## North Annapurna Base Camp Trek, 11 days
 
-URL: https://somewhereinmountains.vercel.app/north-annapurna-base-camp-trek.html
+URL: https://www.somewhereinmountains.com/north-annapurna-base-camp-trek.html
 
 Home Explore Treks North Annapurna Base Camp
 North Annapurna Base Camp Trek
@@ -780,7 +780,7 @@ Request a Personalised Quote Chat on WhatsApp (opens in new tab)
 
 ## Langtang Valley Trek with a Local Guide, 7 days
 
-URL: https://somewhereinmountains.vercel.app/langtang-valley-trek.html
+URL: https://www.somewhereinmountains.com/langtang-valley-trek.html
 
 Home Explore Treks Langtang Valley
 Langtang Valley Trek
@@ -893,7 +893,7 @@ Request a Personalised Quote Chat on WhatsApp (opens in new tab)
 
 ## Everest Base Camp Trek with a Local Guide, 13 days
 
-URL: https://somewhereinmountains.vercel.app/everest-base-camp-trek.html
+URL: https://www.somewhereinmountains.com/everest-base-camp-trek.html
 
 Home Explore Treks Everest Base Camp
 Everest Base Camp Trek
@@ -1003,7 +1003,7 @@ Request a Personalised Quote Chat on WhatsApp (opens in new tab)
 
 ## Pikey Peak Trek with a Local Guide, 6 days
 
-URL: https://somewhereinmountains.vercel.app/pikey-peak-trek.html
+URL: https://www.somewhereinmountains.com/pikey-peak-trek.html
 
 Home Explore Treks Pikey Peak
 Pikey Peak Trek
@@ -1109,7 +1109,7 @@ Request a Personalised Quote Chat on WhatsApp (opens in new tab)
 
 ## Ghorepani Poon Hill Trek with a Local Guide, 4 days
 
-URL: https://somewhereinmountains.vercel.app/ghorepani-poon-hill-trek.html
+URL: https://www.somewhereinmountains.com/ghorepani-poon-hill-trek.html
 
 Home Explore Treks Poon Hill
 Ghorepani Poon Hill Trek
@@ -1221,7 +1221,7 @@ Request a Personalised Quote Chat on WhatsApp (opens in new tab)
 
 ## Trishuli River Rafting — Day Trip, 1 day
 
-URL: https://somewhereinmountains.vercel.app/trishuli-river-rafting-day-trip.html
+URL: https://www.somewhereinmountains.com/trishuli-river-rafting-day-trip.html
 
 Home Explore Treks Trishuli rafting day trip
 Trishuli River Rafting — Day Trip
@@ -1321,7 +1321,7 @@ Request a Personalised Quote Chat on WhatsApp (opens in new tab)
 
 ## Trishuli 2-Day Rafting & Beach Camp, 2 days
 
-URL: https://somewhereinmountains.vercel.app/trishuli-rafting-beach-camp.html
+URL: https://www.somewhereinmountains.com/trishuli-rafting-beach-camp.html
 
 Home Explore Treks Trishuli 2-day rafting
 Trishuli 2-Day Rafting & Beach Camp
@@ -1420,7 +1420,7 @@ Request a Personalised Quote Chat on WhatsApp (opens in new tab)
 
 ## Trishuli Rafting and Chitwan Safari, 4 days
 
-URL: https://somewhereinmountains.vercel.app/trishuli-rafting-chitwan-safari.html
+URL: https://www.somewhereinmountains.com/trishuli-rafting-chitwan-safari.html
 
 Home Explore Treks Rafting and Chitwan safari
 Trishuli Rafting and Chitwan Safari
@@ -1526,7 +1526,7 @@ Request a Personalised Quote Chat on WhatsApp (opens in new tab)
 
 ## Private Trekking in Nepal with a Local Guide
 
-URL: https://somewhereinmountains.vercel.app/trekking-in-nepal.html
+URL: https://www.somewhereinmountains.com/trekking-in-nepal.html
 
 Home Explore Treks Trekking in Nepal
 Private trekking in Nepal with a local guide
@@ -1630,7 +1630,7 @@ Plan My Adventure Chat on WhatsApp (opens in new tab)
 
 ## Trishuli River Rafting from Kathmandu
 
-URL: https://somewhereinmountains.vercel.app/trishuli-river-rafting.html
+URL: https://www.somewhereinmountains.com/trishuli-river-rafting.html
 
 Home Explore Treks Trishuli rafting
 Trishuli River rafting from Kathmandu
@@ -1682,7 +1682,7 @@ Plan My Adventure Chat on WhatsApp (opens in new tab)
 
 ## Chitwan Safari with Trishuli Rafting
 
-URL: https://somewhereinmountains.vercel.app/chitwan-safari.html
+URL: https://www.somewhereinmountains.com/chitwan-safari.html
 
 Home Explore Treks Chitwan safari
 Chitwan jungle safari with Trishuli rafting
