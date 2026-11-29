@@ -6,7 +6,8 @@
 Every page, card, filter, table and form option is generated from data.py,
 so trip facts only ever need to be changed in one place.
 """
-import json, os, re, shutil, html as H
+import json, datetime, os, re, shutil, html as H
+BUILT = datetime.date.today().isoformat()
 from urllib.parse import quote, urlencode
 from data import *
 
@@ -156,6 +157,9 @@ NAV = [("tours.html", "Explore Treks", "tours"), ("guide.html", "Meet Your Guide
        ("reviews.html", "Reviews", "reviews"), ("faq.html", "FAQ", "faq")]
 
 def page(fname, title, desc, body, active="", jsonld=None, hero=True, og_img="og-image", qbar=""):
+    brand = f" | {SITE_NAME}"
+    if not title.endswith(brand) and len(title) + len(brand) <= 60: title += brand
+    if len(title) > 60 or len(desc) > 160: print(f"  SEO warn {fname}: title {len(title)}, description {len(desc)}")
     canon = url("" if fname == "index.html" else fname)
     pre = ""
     if _LCP.get("img"):
@@ -224,7 +228,7 @@ def footer():
       <a class="btn btn-light btn-sm" href="{PLAN}">Plan Your Trip</a>
     </div>
     <nav aria-label="Treks"><span class="k">Treks</span>{treks}<a href="tours.html">All treks and tours</a></nav>
-    <nav aria-label="More"><span class="k">More</span><a href="guide.html">Meet Your Guide</a><a href="trishuli-river-rafting-day-trip.html">Trishuli rafting</a><a href="trishuli-rafting-chitwan-safari.html">Chitwan safari</a><a href="reviews.html">Reviews</a><a href="faq.html">FAQ</a></nav>
+    <nav aria-label="More"><span class="k">More</span><a href="guide.html">Meet Your Guide</a>{"".join(f'<a href="{s["slug"]}.html">{e(s["crumb"])}</a>' for s in SERVICE_PAGES)}<a href="reviews.html">Reviews</a><a href="faq.html">FAQ</a></nav>
     <nav aria-label="Legal"><span class="k">Legal</span><a href="legal.html#imprint">Legal notice</a><a href="legal.html#privacy">Privacy policy</a><a href="legal.html#terms">Booking terms</a></nav>
     <address><span class="k">Contact</span>
       <a href="{WA}" target="_blank" rel="noopener">{icon("message-circle")}<span>WhatsApp <span class="nw">{WA_DISPLAY}</span></span>{EXT}</a>
@@ -293,7 +297,7 @@ def trip_card(t, i=0, heading="h3"):
     k, v = alt_fact(t)
     return f'''<li class="tc" data-type="{t["type"]}" data-days="{t["days"]}" data-diff="{t["diff"]}" data-area="{t["area"]}" data-first="{str(t["first"]).lower()}" data-reveal style="--i:{i % 3}">
   <article class="tcard" aria-labelledby="t-{t["id"]}">
-    <a class="tcard-media" href="{t["slug"]}.html" tabindex="-1" aria-hidden="true" data-track="trek_card_clicked" data-trek="{t["id"]}">{pic(t["img"], "", "(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw")}</a>
+    <div class="tcard-media">{pic(t["img"], "", "(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw")}</div>
     <div class="tcard-body">
       <p class="kind">{icon(TYPE_ICON[t["type"]])}{TYPE[t["type"]]} · {e(AREAS[t["area"]])}</p>
       <{heading} id="t-{t["id"]}"><a href="{t["slug"]}.html" data-track="trek_card_clicked" data-trek="{t["id"]}">{e(t["title"])}</a></{heading}>
@@ -304,7 +308,7 @@ def trip_card(t, i=0, heading="h3"):
         <div><dt>{k}</dt><dd>{v}</dd></div>
         <div class="wide"><dt>Good for</dt><dd>{e(t["for"])}</dd></div>
       </dl>
-      <div class="tcard-foot"><span class="price">Price: personalised quote</span><a class="link-arrow" href="{t["slug"]}.html" aria-hidden="true" tabindex="-1">Explore Trek{icon("arrow-right")}</a></div>
+      <div class="tcard-foot"><span class="price">Price: personalised quote</span><span class="link-arrow" aria-hidden="true">Explore Trek{icon("arrow-right")}</span></div>
     </div>
   </article>
 </li>'''
@@ -346,12 +350,15 @@ def review_cards(items=None):
 
 # ---------------------------------------------------------------- JSON-LD (only facts shown on the site)
 PERSON = {"@type": "Person", "@id": url("guide.html") + "#jenish", "name": GUIDE["name"], "jobTitle": "Trekking guide",
-          "homeLocation": {"@type": "Place", "name": "Kathmandu, Nepal"}, "sameAs": [INSTAGRAM], "url": url("guide.html"),
+          "homeLocation": {"@type": "Place", "name": "Kathmandu, Nepal"}, "sameAs": [INSTAGRAM], "url": url("guide.html"), "worksFor": {"@id": url("") + "#business"},
+          "knowsAbout": ["Trekking in Nepal", "Annapurna region", "Langtang", "Everest region", "Manaslu", "Trishuli River rafting", "Chitwan National Park"],
           "image": url("img/" + GUIDE["img"] + ".jpg")}
 BUSINESS = {"@context": "https://schema.org", "@type": "TravelAgency", "@id": url("") + "#business", "name": SITE_NAME,
             "description": "Private trekking, Trishuli River rafting and Chitwan safari trips in Nepal with Jenish Maharjan, a local trekking guide from Kathmandu.",
             "url": url(""), "image": url("img/og-image.jpg"), "telephone": "+" + WA_NUMBER, "email": EMAIL, "sameAs": [INSTAGRAM],
-            "areaServed": {"@type": "Country", "name": "Nepal"},
+            "areaServed": [{"@type": "Country", "name": "Nepal"}] + [{"@type": "Place", "name": n + ", Nepal"} for n in ["Kathmandu", "Pokhara", "Annapurna", "Langtang", "Everest region", "Manaslu", "Chitwan National Park", "Trishuli River"]],
+            "contactPoint": {"@type": "ContactPoint", "contactType": "reservations", "telephone": "+" + WA_NUMBER, "email": EMAIL, "availableLanguage": "English", "url": url("plan-your-trip.html")},
+            "knowsLanguage": "en", "slogan": "Private Himalayan treks with a local guide from Kathmandu",
             "address": {"@type": "PostalAddress", "addressLocality": "Kathmandu", "addressCountry": "NP"},
             "founder": {"@id": PERSON["@id"]},
             "makesOffer": [{"@type": "Offer", "itemOffered": {"@type": "TouristTrip", "name": t["title"], "url": url(t["slug"] + ".html")}} for t in TRIPS]}
@@ -469,8 +476,8 @@ def build_home():
   </div>
 </section>
 {final_cta()}'''
-    return page("index.html", "Local Trekking Guide in Nepal: Private Himalayan Treks with Jenish | Somewhere in Mountains",
-                "Private, personalised Himalayan treks with Jenish Maharjan, a local trekking guide from Kathmandu: Annapurna, Langtang, Everest, Manaslu and Poon Hill, plus Trishuli rafting and Chitwan safaris.",
+    return page("index.html", "Local Trekking Guide in Nepal: Private Treks with Jenish",
+                "Private Himalayan treks with Jenish Maharjan, a local guide from Kathmandu: Annapurna, Langtang, Everest, Manaslu, plus Trishuli rafting and Chitwan safaris.",
                 body, "home", [BUSINESS, WEBSITE, {"@context": "https://schema.org", **PERSON}])
 
 
@@ -521,8 +528,8 @@ def build_tours():
     ld = [{"@context": "https://schema.org", "@type": "ItemList", "name": "Treks and tours in Nepal with Jenish Maharjan",
            "itemListElement": [{"@type": "ListItem", "position": i + 1, "name": t["title"], "url": url(t["slug"] + ".html")} for i, t in enumerate(TRIPS)]},
           crumbs_ld([("index.html", "Home"), (None, "Explore Treks")])]
-    return page("tours.html", "Nepal Treks and Tours with a Local Guide: Compare Routes | Somewhere in Mountains",
-                "Compare private treks in Nepal with a local guide: Annapurna Base Camp, Manaslu Circuit, Langtang Valley, Everest Base Camp, Pikey Peak, Poon Hill, plus Trishuli rafting and Chitwan safari.",
+    return page("tours.html", "Nepal Treks and Tours: Compare Routes with a Local Guide",
+                "Compare private Nepal treks with a local guide by days and difficulty: Annapurna, Manaslu, Langtang, Everest, Poon Hill, plus Trishuli rafting and Chitwan.",
                 body, "tours", ld)
 
 
@@ -647,7 +654,7 @@ def build_trip(t):
                "image": url("img/" + t["img"] + ".jpg"), "touristType": e(t["for"]),
                "provider": {"@type": "TravelAgency", "@id": BUSINESS["@id"], "name": SITE_NAME},
                "itinerary": {"@type": "Place", "name": AREAS[t["area"]] + ", Nepal"}}
-    return page(t["slug"] + ".html", f'{t["title"]}: Private Trip with a Local Guide, {t["duration"]} | {SITE_NAME}', t["meta"], body, "tours",
+    return page(t["slug"] + ".html", f'{t["title"]} with a Local Guide, {t["duration"]}' if len(t["title"]) < 28 else f'{t["title"]}, {t["duration"]}', t["meta"], body, "tours",
                 [trip_ld, crumbs_ld(cr), faq_ld(tfaq)], og_img=t["img"], qbar=qbar)
 
 
@@ -730,8 +737,8 @@ def build_guide():
 </section>
 {final_cta("Let's talk about your trip", "Ask me anything, from which trek suits you to what to pack. There's no obligation to book.", None, "Plan Your Trip")}'''
     ld = [{"@context": "https://schema.org", "@type": "ProfilePage", "mainEntity": PERSON, "url": url("guide.html")}, crumbs_ld(cr)]
-    return page("guide.html", "Meet Jenish Maharjan, Your Local Trekking Guide in Nepal | Somewhere in Mountains",
-                "Jenish Maharjan is a freelance trekking guide from Kathmandu. Read his story, how he guides private treks in Nepal, his route recommendations and traveller reviews.",
+    return page("guide.html", "Jenish Maharjan, Local Trekking Guide from Kathmandu",
+                "Jenish Maharjan is a freelance trekking guide from Kathmandu. His story, how he guides private treks in Nepal, and the routes he recommends.",
                 body, "guide", ld, hero=False, og_img=GUIDE["img"])
 
 
@@ -772,7 +779,7 @@ def build_reviews():
   </div>
 </section>
 {final_cta()}'''
-    return page("reviews.html", "Traveller Reviews of Treks with Jenish Maharjan | Somewhere in Mountains",
+    return page("reviews.html", "Traveller Reviews of Treks with Jenish",
                 "Read reviews from travellers who trekked in Nepal with local guide Jenish Maharjan, and share your own trip experience.",
                 body, "reviews", [crumbs_ld(cr)], hero=False)
 
@@ -786,8 +793,8 @@ def build_faq():
   {faq_list(FAQS, "q", True, 2)}
 </section>
 {final_cta()}'''
-    return page("faq.html", "Nepal Trekking FAQ: Permits, Altitude, Costs and Booking | Somewhere in Mountains",
-                "Answers about trekking in Nepal with a local guide: experience needed, costs, permits and TIMS, altitude sickness, insurance, gear, accommodation and how booking works.",
+    return page("faq.html", "Nepal Trekking FAQ: Permits, Altitude, Costs, Booking",
+                "Trekking in Nepal with a local guide: experience needed, costs, permits and TIMS, altitude sickness, insurance, gear, lodges and how booking works.",
                 body, "faq", [faq_ld(FAQS), crumbs_ld(cr)], hero=False)
 
 
@@ -839,7 +846,7 @@ def build_plan():
   </aside>
 </section>
 <script type="application/json" id="trekNames">{json.dumps({t["id"]: t["title"] for t in TRIPS}, ensure_ascii=False)}</script>'''
-    return page(PLAN, "Plan Your Trek in Nepal: Free Inquiry with Jenish | Somewhere in Mountains",
+    return page(PLAN, "Plan Your Trek in Nepal: Free Trip Inquiry",
                 "Plan a private trek, Trishuli rafting or Chitwan safari with local guide Jenish Maharjan. Send a free, no-obligation inquiry on WhatsApp or email.",
                 body, "plan", [BUSINESS, crumbs_ld(cr)], hero=False)
 
@@ -853,7 +860,7 @@ def build_contact_redirect():
 # ---------------------------------------------------------------- LEGAL
 def build_legal():
     src = open(os.path.join(ROOT, "legal_body.html")).read().replace("{{WA}}", WA).replace("{{WA_DISPLAY}}", WA_DISPLAY).replace("{{EMAIL}}", EMAIL)
-    return page("legal.html", "Legal Notice, Privacy Policy and Booking Terms | Somewhere in Mountains",
+    return page("legal.html", "Legal Notice, Privacy and Booking Terms",
                 "Legal notice, privacy policy and booking terms for private treks and tours with Jenish Maharjan in Nepal.", src, "", None, hero=False)
 
 def build_404():
@@ -876,11 +883,64 @@ VERCEL = {
     ],
 }
 
+# ---------------------------------------------------------------- SERVICE LANDING PAGES
+def build_service(s):
+    trips = [t for t in TRIPS if t["type"] == s["kind"]]
+    faqs = [FAQS[i] for i in s["faqs"]]
+    cr = [("index.html", "Home"), ("tours.html", "Explore Treks"), (None, s["crumb"])]
+    others = "".join(f'<a class="btn btn-secondary btn-sm" href="{o["slug"]}.html">{e(o["crumb"])}</a>' for o in SERVICE_PAGES if o is not s)
+    incl = ""
+    if s["kind"] == "trek":
+        incl = "".join(f'<li>{icon("check")}{e(a)}</li>' for g in BEYOND for a, _, st in g["items"] if st == "inc")
+        incl = f'<h2 class="h3" id="inc-h">Included with every trek</h2><ul class="svc-inc">{incl}</ul>'
+    intro = "".join(f"<p>{e(p)}</p>" for p in s["intro"])
+    ctas = f'<p class="acts" style="--i:3"><a class="btn btn-primary" href="{plan_link()}">Plan My Trip</a><a class="btn btn-light" href="#list-h">See the trips</a></p>'
+    body = photo_hero(s["img"], s["alt"], e(s["h1"]), f'<p class="sub" style="--i:2">{e(s["sub"])}</p>', crumbs(cr), ctas) + f'''
+<section class="wrap sec-sm svc-intro" aria-labelledby="about-h">
+  <h2 class="h2" id="about-h" data-reveal>{e(s["crumb"])} with Jenish</h2>
+  <div class="prose" data-reveal>{intro}</div>
+  {incl}
+</section>
+<section class="wrap tours" aria-labelledby="list-h">
+  <h2 class="h2" id="list-h" data-reveal>{len(trips)} {"trips" if len(trips) != 1 else "trip"} to choose from</h2>
+  <ul class="tgrid">{"".join(trip_card(t, i) for i, t in enumerate(trips))}</ul>
+</section>
+<section class="wrap sec-sm" aria-labelledby="season-h">
+  <h2 class="h3" id="season-h" data-reveal>When to go</h2>
+  {season_table([s["kind"]], "Best months for " + s["crumb"])}
+</section>
+<section class="wrap sec-sm" aria-labelledby="sfaq-h">
+  <h2 class="h2" id="sfaq-h" data-reveal>Questions about {e(s["crumb"].lower() if s["kind"] != "trek" else "trekking in Nepal")}</h2>
+  {faq_list(faqs, "s", True, 3)}
+  <p class="acts svc-more">More activities: {others}<a class="btn btn-secondary btn-sm" href="faq.html">All questions</a></p>
+</section>
+{final_cta()}'''
+    ld = [{"@context": "https://schema.org", "@type": "Service", "@id": url(s["slug"] + ".html") + "#service", "name": s["title"], "serviceType": s["service"],
+           "description": s["meta"], "url": url(s["slug"] + ".html"), "image": url("img/" + s["img"] + ".jpg"),
+           "provider": {"@id": url("") + "#business"}, "areaServed": {"@type": "Country", "name": "Nepal"},
+           "hasOfferCatalog": {"@type": "OfferCatalog", "name": s["crumb"], "itemListElement": [
+               {"@type": "Offer", "itemOffered": {"@type": "TouristTrip", "name": t["title"], "description": t["desc"], "url": url(t["slug"] + ".html")}} for t in trips]}},
+          crumbs_ld(cr), faq_ld(faqs)]
+    return page(s["slug"] + ".html", s["title"], s["meta"], body, "tours", ld, og_img=s["img"])
+
+def llms_full(pages):
+    out = [f"# {SITE_NAME}: full site text\n\n> The readable text of every page, for AI assistants. Short version: {url('llms.txt')}\n"]
+    for name, h in pages.items():
+        m = re.search(r"<main[^>]*>(.*)</main>", h, re.S)
+        if not m or name == "legal.html": continue
+        t = re.sub(r"<(script|style|svg|template)[^>]*>.*?</\1>", " ", m.group(1), flags=re.S)
+        t = re.sub(r"</(p|h[1-6]|li|dd|tr|div)>", "\n", t); t = H.unescape(re.sub(r"<[^>]+>", " ", t))
+        t = "\n".join(re.sub(r"[ \t]+", " ", l).strip() for l in t.splitlines()); t = re.sub(r"\n{2,}", "\n", t).strip()
+        title = H.unescape(re.search(r"<title>(.*?)</title>", h).group(1))
+        out.append(f"\n## {title}\n\nURL: {url('' if name == 'index.html' else name)}\n\n{t}\n")
+    return "".join(out)
+
 def main():
     os.makedirs(DIST, exist_ok=True)
     pages = {"index.html": build_home(), "tours.html": build_tours(), "guide.html": build_guide(), "reviews.html": build_reviews(),
              "faq.html": build_faq(), PLAN: build_plan(), "legal.html": build_legal()}
     for t in TRIPS: pages[t["slug"] + ".html"] = build_trip(t)
+    for s in SERVICE_PAGES: pages[s["slug"] + ".html"] = build_service(s)
     for name, s in pages.items(): open(os.path.join(DIST, name), "w").write(s)
     open(os.path.join(DIST, "contact.html"), "w").write(build_contact_redirect())
     open(os.path.join(DIST, "404.html"), "w").write(build_404())
@@ -890,11 +950,62 @@ def main():
     os.makedirs(os.path.join(DIST, "fonts"), exist_ok=True)
     for f in os.listdir(os.path.join(ROOT, "fonts")): shutil.copy(os.path.join(ROOT, "fonts", f), os.path.join(DIST, "fonts", f))
     sm = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "".join(
-        f'  <url><loc>{url("" if n == "index.html" else n)}</loc></url>\n' for n in pages) + "</urlset>\n"
+        f'  <url><loc>{url("" if n == "index.html" else n)}</loc><lastmod>{BUILT}</lastmod></url>\n' for n in pages) + "</urlset>\n"
     open(os.path.join(DIST, "sitemap.xml"), "w").write(sm)
-    open(os.path.join(DIST, "robots.txt"), "w").write(f"User-agent: *\nAllow: /\n\nSitemap: {url('sitemap.xml')}\n")
+    open(os.path.join(DIST, "robots.txt"), "w").write(robots_txt())
+    open(os.path.join(DIST, "llms.txt"), "w").write(llms_txt())
+    open(os.path.join(DIST, "llms-full.txt"), "w").write(llms_full(pages))
     open(os.path.join(ROOT, "..", "vercel.json"), "w").write(json.dumps({"outputDirectory": os.path.basename(os.path.normpath(DIST)), "buildCommand": "", "framework": None, "cleanUrls": False, **VERCEL}, indent=2) + "\n")
     print("built", len(pages), "pages")
+
+# ---------------------------------------------------------------- crawlers and AI assistants
+# Search engines and AI assistants may crawl and cite every page. Training crawlers are allowed too:
+# a small guide business gains from being known. To opt out of training, set Disallow: / on the TRAIN group.
+AI_SEARCH = ["OAI-SearchBot", "ChatGPT-User", "Claude-SearchBot", "Claude-User", "PerplexityBot", "Perplexity-User", "Applebot", "DuckAssistBot", "Bingbot", "Googlebot"]
+AI_TRAIN = ["GPTBot", "ClaudeBot", "Google-Extended", "Applebot-Extended", "CCBot", "meta-externalagent"]
+def robots_txt():
+    grp = lambda agents, rule: "".join(f"User-agent: {a}\n" for a in agents) + rule
+    return ("# Somewhere in Mountains: every public page may be crawled, indexed and cited.\n\n"
+            + grp(AI_SEARCH, "Allow: /\n") + "\n"
+            + grp(AI_TRAIN, "Allow: /\n") + "\n"
+            + grp(["*"], "Allow: /\n") + f"\nSitemap: {url('sitemap.xml')}\n")
+
+def llms_txt():
+    trips = lambda kind: "".join(f"- [{t['title']}]({url(t['slug'] + '.html')}): {t['duration']}. {t['desc']}\n" for t in TRIPS if (t["type"] == "trek") == (kind == "trek"))
+    faqs = "".join(f"- {q} {a}\n" for q, a, _ in FAQS[:8])
+    return f"""# {SITE_NAME}
+
+> Private Himalayan treks, Trishuli River rafting and Chitwan safaris in Nepal with Jenish Maharjan, a freelance local trekking guide based in {GUIDE["based"]}. Every trip is private and personalised; prices are quoted per trip.
+
+- Guide: Jenish Maharjan, {GUIDE["based"]}, Nepal
+- Contact: WhatsApp {WA_DISPLAY} ({url("plan-your-trip.html")}), email {EMAIL}, Instagram {INSTAGRAM}
+- Pick-up areas: Thamel, Kathmandu and Lakeside, Pokhara
+
+## Services
+
+{"".join(f"- [{s['title']}]({url(s['slug'] + '.html')}): {s['meta']}" + chr(10) for s in SERVICE_PAGES)}
+## Treks
+
+{trips("trek")}
+## Rafting and safari
+
+{trips("other")}
+## About and planning
+
+- [Meet the guide]({url("guide.html")}): who Jenish is and how he guides private treks
+- [Compare all treks]({url("tours.html")}): days, difficulty, highest point and best months side by side
+- [Plan your trip]({url("plan-your-trip.html")}): send a trip request by WhatsApp or email
+- [FAQ]({url("faq.html")}): permits, TIMS, altitude, insurance, gear, lodges and booking
+- [Reviews]({url("reviews.html")}): traveller reviews
+
+## Common questions
+
+{faqs}
+## Optional
+
+- [Full site text]({url("llms-full.txt")}): every page as plain text
+- [Legal notice, privacy and booking terms]({url("legal.html")})
+"""
 
 if __name__ == "__main__":
     main()

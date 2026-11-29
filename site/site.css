@@ -628,7 +628,7 @@ picture{display:contents}
 .tcard h2 a:hover,.tcard h3 a:hover{text-decoration:underline;text-decoration-thickness:1px}
 .tcard h2 a::after,.tcard h3 a::after{content:"";position:absolute;inset:0;border-radius:inherit}
 .tcard{position:relative}
-.tcard h2 a:focus-visible{outline:0}
+.tcard h2 a:focus-visible,.tcard h3 a:focus-visible{outline:0}
 .tcard:has(h2 a:focus-visible),.tcard:has(h3 a:focus-visible){outline:2px solid var(--acc);outline-offset:3px}
 .tcard .d{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .tgrid-3 .d{display:-webkit-box}
@@ -639,7 +639,7 @@ picture{display:contents}
 .tfacts .summit{white-space:normal}
 .tcard-foot{margin-top:auto;padding-top:var(--s3);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s2) var(--s4)}
 .tcard-foot .price{font-size:.875rem;color:var(--ink-2)}
-.tcard-foot .link-arrow{position:relative;z-index:1}
+.tcard-foot .link-arrow{pointer-events:none}
 
 /* difficulty: text + bars, never colour alone */
 .diff{display:inline-flex;align-items:center;gap:var(--s2);white-space:nowrap}
@@ -831,3 +831,11 @@ footer.site nav{display:flex;flex-direction:column}
 .consent p{font-size:.9375rem;color:var(--ink-2)}
 .linkbtn{appearance:none;border:0;background:none;padding:0;font:inherit;color:inherit;text-decoration:underline;cursor:pointer;min-height:24px}
 .legal a{color:inherit}
+
+/* service landing pages */
+.svc-intro .prose{max-width:68ch;display:grid;gap:var(--s3);margin-top:var(--s4);color:var(--ink-2)}
+.svc-intro .h3{margin-top:var(--s6)}
+.svc-inc{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:var(--s3) var(--s5);margin-top:var(--s3)}
+.svc-inc li{display:flex;gap:10px;align-items:flex-start;color:var(--ink-2)}
+.svc-inc .ic{flex:none;width:18px;height:18px;margin-top:3px;color:var(--acc)}
+.svc-more{margin-top:var(--s5);display:flex;flex-wrap:wrap;gap:var(--s2);align-items:center;color:var(--ink-2)}

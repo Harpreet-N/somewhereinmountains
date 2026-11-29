@@ -295,7 +295,8 @@ def t_viewer(b):
 @test("Every trip page uses the full template and links its quote to the right trek")
 def t_trips(b):
     pg = new_page(b); bad = []
-    trips = [f for f in PAGES if f.endswith("-trek.html") or f.startswith("trishuli")]
+    svc = {"trekking-in-nepal.html", "trishuli-river-rafting.html", "chitwan-safari.html"}
+    trips = [f for f in PAGES if (f.endswith("-trek.html") or f.startswith("trishuli")) and f not in svc]
     for f in trips:
         pg.goto(BASE + f)
         for sec in ["#ov", "#itin-h", "#fit-h", "#ss-h", "#stay-h", "#inc-h", "#prep-h", "#price-h", "#tf-h", "#rel-h"]:
