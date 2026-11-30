@@ -909,7 +909,7 @@ def build_admin():
     <details class="form-card adm-hook"><summary>Automatic publishing</summary>
       <p class="hint" id="admHookState"></p>
       <form id="admHook"><div class="field"><label for="a-hook">Vercel deploy hook URL</label><input id="a-hook" type="url" autocomplete="off" placeholder="https://api.vercel.com/v1/integrations/deploy/..."></div>
-      <div><button class="btn btn-secondary btn-sm" type="submit">Save</button></div></form>
+      <div class="acts"><button class="btn btn-secondary btn-sm" type="submit">Save</button><span class="adm-hookmsg" id="admHookMsg" role="status" aria-live="polite"></span></div></form>
     </details>
   </div>
 </section>'''

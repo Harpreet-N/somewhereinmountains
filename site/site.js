@@ -411,7 +411,7 @@ if(adm)(function(){
         return '<article class="adm-card st-'+r.status+(r.id===focus?' is-focus':'')+'" id="r-'+r.id+'"><p class="adm-meta"><span class="adm-badge">'+({pending:'New',approved:'Published',hidden:'Hidden'})[r.status]+'</span>'+'★'.repeat(r.stars)+'☆'.repeat(5-r.stars)+' · '+esc(new Date(r.created_at).toLocaleDateString())+'</p>'+
           '<p class="adm-text">'+esc(r.body)+'</p><p class="adm-who"><b>'+esc(r.name)+'</b>'+(r.country?', '+esc(r.country):'')+(r.trip?' · '+esc(r.trip):'')+(r.trip_month?' · '+esc(monthLabel(r.trip_month)):'')+'</p><div class="acts">'+acts+'</div></article>'}).join(''):'<p>No reviews yet.</p>';
       say(''); var f=focus&&document.getElementById('r-'+focus); if(f)f.scrollIntoView({block:'center'});
-      return rpc('admin_get_hook',{p_pin:pw}).then(function(on){$('#admHookState').textContent=on?'On: approving a review rebuilds the website automatically.':'Off: paste a Vercel deploy hook below so approved reviews go live automatically.'});
+      return rpc('admin_get_hook',{p_pin:pw}).then(function(on){var hs=$('#admHookState');hs.textContent=on?'On: approving a review rebuilds the website automatically. Paste a new URL only if you want to replace it.':'Off: paste a Vercel deploy hook below so approved reviews go live automatically.';hs.className='adm-hookstate '+(on?'is-on':'is-off');$('.adm-hook summary').textContent='Automatic publishing: '+(on?'on':'off')});
     },function(err){pw='';try{sessionStorage.removeItem('sm-admin')}catch(_){};show('admLogin');say(err.message)});
   };
   $('#admList').addEventListener('click',function(e){
@@ -426,7 +426,10 @@ if(adm)(function(){
     if(a!==$('#a-new2').value){say('The two passwords are different.');return}
     rpc('admin_set_pin',{p_new:a,p_old:$('#a-code').value.trim()}).then(function(){pw=a;load()},function(err){say(err.message)});
   });
-  $('#admHook').addEventListener('submit',function(e){e.preventDefault();rpc('admin_set_hook',{p_pin:pw,p_url:$('#a-hook').value.trim()}).then(function(){$('#a-hook').value='';say('Saved.');load()},function(err){say(err.message)})});
+  $('#admHook').addEventListener('submit',function(e){
+    e.preventDefault(); var m=$('#admHookMsg'), v=$('#a-hook').value.trim(); m.textContent='Saving…';
+    rpc('admin_set_hook',{p_pin:pw,p_url:v}).then(function(){$('#a-hook').value='';return load()}).then(function(){m.textContent=v?'Saved. Automatic publishing is on.':'Removed. Automatic publishing is off.'},function(err){m.textContent=err.message});
+  });
   $('#admReload').addEventListener('click',load);
   $('#admOut').addEventListener('click',function(){pw='';try{sessionStorage.removeItem('sm-admin')}catch(_){};show('admLogin');say('Signed out.')});
   if(pw)load(); else rpc('admin_has_pin').then(function(has){show(has?'admLogin':'admSetup')},function(){say('Can’t reach the review database right now.')});
