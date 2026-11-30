@@ -197,13 +197,24 @@ if(plan){
   $$('[data-send]',plan).forEach(function(b){if(b.type!=='submit')b.addEventListener('click',function(){send(b.dataset.send)})});
 }
 
-/* ---------- review → WhatsApp ---------- */
+/* ---------- review: saved for approval (with consent) + WhatsApp note ---------- */
+var REV_API='https://qslyqdgpbngksgrxvlaz.supabase.co', REV_KEY='sb_publishable_ivA9o1CHHfbvO2lpCVj4vg_HtBQvHiI';
+var LOCAL=/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+function uuid(){if(window.crypto&&crypto.randomUUID)return crypto.randomUUID();var h='0123456789abcdef',s='';for(var i=0;i<36;i++)s+=[8,13,18,23].indexOf(i)>-1?'-':i===14?'4':h[(Math.random()*16)|0];return s}
+function rpc(fn,args){return fetch(REV_API+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:REV_KEY,Authorization:'Bearer '+REV_KEY,'Content-Type':'application/json'},body:JSON.stringify(args||{})}).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j&&j.message||'Something went wrong');return j},function(){if(!r.ok)throw new Error('Something went wrong');return null})})}
+function saveReview(d){
+  if(LOCAL&&!window.SM_REVIEW_API)return Promise.reject(new Error('local'));
+  var id=uuid();
+  return fetch(REV_API+'/rest/v1/reviews',{method:'POST',headers:{apikey:REV_KEY,Authorization:'Bearer '+REV_KEY,'Content-Type':'application/json',Prefer:'return=minimal'},
+    body:JSON.stringify({id:id,name:d.name.slice(0,80),country:(d.country||'').slice(0,60),trip:d.trip||'',trip_month:d.when||'',stars:+d.stars,body:d.text.slice(0,2000)})})
+    .then(function(r){if(!r.ok)throw new Error('save failed');return id});
+}
 var revForm=$('#revForm');
 if(revForm){
-  var revDone=$('#revDone'), HINTS=['','Not great','Okay','Good','Great','Unforgettable'];
+  var revDone=$('#revDone'), HINTS=['','Not great','Okay','Good','Great','Unforgettable'], revBusy=false;
   $('#rate').addEventListener('change',function(e){$('#rateHint').textContent=HINTS[+e.target.value];$('#e-rating').hidden=true});
   revForm.addEventListener('submit',function(e){
-    e.preventDefault();
+    e.preventDefault(); if(revBusy)return;
     var d={}; new FormData(revForm).forEach(function(v,k){d[k]=String(v).trim()});
     var bad=[];
     if(!d.stars){$('#e-rating').hidden=false;bad.push('#st1')}
@@ -212,11 +223,19 @@ if(revForm){
     if(bad.length){$(bad[0]).focus();return}
     var n=+d.stars, body='Review for Somewhere in Mountains\n\n'+'★'.repeat(n)+'☆'.repeat(5-n)+' ('+n+'/5)\nName: '+d.name+(d.country?'\nCountry: '+d.country:'')+(d.trip?'\nTrip: '+d.trip:'')+(d.when?'\nWhen: '+monthLabel(d.when):'')+
       '\n\n"'+d.text+'"\n\n'+(d.consent?'OK to publish with my first name and country.':'Please don’t publish this, it’s just for you.');
-    $('#revDoneTitle').textContent='Thank you, '+d.name.split(' ')[0]+'.';
-    var ro=$('#revOpen'); ro.dataset.base=ro.dataset.base||ro.getAttribute('href'); $('#revMsg').value=body; ro.href=ro.dataset.base+'?text='+encodeURIComponent(body);
-    revForm.hidden=true; revDone.hidden=false; revDone.focus();
+    var btn=revForm.querySelector('button[type=submit]');
+    var show=function(saved,id){
+      if(saved)body+='\n\nApprove it here: '+location.origin+'/admin.html#'+id;
+      $('#revDoneTitle').textContent='Thank you, '+d.name.split(' ')[0]+'.';
+      $('#revDoneText').textContent=saved?'Your review is saved. Jenish will read it and publish it soon. If you like, let him know on WhatsApp too.':'Your review isn’t sent yet. Open WhatsApp and press send, or copy the text and email it to Jenish.';
+      var ro=$('#revOpen'); ro.dataset.base=ro.dataset.base||ro.getAttribute('href'); $('#revMsg').value=body; ro.href=ro.dataset.base+'?text='+encodeURIComponent(body);
+      revForm.hidden=true; revDone.hidden=false; revDone.focus(); revBusy=false; btn.disabled=false;
+    };
+    if(!d.consent){show(false);return}
+    revBusy=true; btn.disabled=true;
+    saveReview(d).then(function(id){show(true,id)},function(){show(false)});
   });
-  $('#revCopy').addEventListener('click',function(){copyBtn(this,$('#revMsg'),'Copy review')});
+$('#revCopy').addEventListener('click',function(){copyBtn(this,$('#revMsg'),'Copy review')});
   $('#revReset').addEventListener('click',function(){revDone.hidden=true;revForm.hidden=false;$('#r-text').focus()});
 }
 
@@ -370,6 +389,48 @@ if(!reduced){
   window.addEventListener('resize',function(){if(!land)land=requestAnimationFrame(paintLand)});
   paintLand();
 }
+
+
+/* ---------- reviews admin ---------- */
+var adm=$('#adm');
+if(adm)(function(){
+  var st=$('#admStatus'), say=function(t){st.textContent=t}, pw='';
+  try{pw=sessionStorage.getItem('sm-admin')||''}catch(_){}
+  var esc=function(t){var x=document.createElement('div');x.textContent=t==null?'':String(t);return x.innerHTML};
+  var show=function(id){['admSetup','admLogin','admPanel'].forEach(function(k){$('#'+k).hidden=k!==id})};
+  var load=function(){
+    say('Loading…');
+    return rpc('admin_list',{p_pin:pw}).then(function(rows){
+      try{sessionStorage.setItem('sm-admin',pw)}catch(_){}
+      show('admPanel'); var pend=rows.filter(function(r){return r.status==='pending'}).length;
+      $('#admCount').textContent=pend?pend+' waiting for approval':'No new reviews';
+      var focus=decodeURIComponent(location.hash.slice(1));
+      $('#admList').innerHTML=rows.length?rows.map(function(r){
+        var b=function(s,l,c){return '<button class="btn btn-sm '+c+'" type="button" data-id="'+r.id+'" data-s="'+s+'">'+l+'</button>'};
+        var acts=(r.status!=='approved'?b('approved','Approve','btn-primary'):b('hidden','Unpublish','btn-secondary'))+(r.status==='pending'?b('hidden','Hide','btn-secondary'):'')+b('deleted','Delete','btn-secondary adm-del');
+        return '<article class="adm-card st-'+r.status+(r.id===focus?' is-focus':'')+'" id="r-'+r.id+'"><p class="adm-meta"><span class="adm-badge">'+({pending:'New',approved:'Published',hidden:'Hidden'})[r.status]+'</span>'+'★'.repeat(r.stars)+'☆'.repeat(5-r.stars)+' · '+esc(new Date(r.created_at).toLocaleDateString())+'</p>'+
+          '<p class="adm-text">'+esc(r.body)+'</p><p class="adm-who"><b>'+esc(r.name)+'</b>'+(r.country?', '+esc(r.country):'')+(r.trip?' · '+esc(r.trip):'')+(r.trip_month?' · '+esc(monthLabel(r.trip_month)):'')+'</p><div class="acts">'+acts+'</div></article>'}).join(''):'<p>No reviews yet.</p>';
+      say(''); var f=focus&&document.getElementById('r-'+focus); if(f)f.scrollIntoView({block:'center'});
+      return rpc('admin_get_hook',{p_pin:pw}).then(function(on){$('#admHookState').textContent=on?'On: approving a review rebuilds the website automatically.':'Off: paste a Vercel deploy hook below so approved reviews go live automatically.'});
+    },function(err){pw='';try{sessionStorage.removeItem('sm-admin')}catch(_){};show('admLogin');say(err.message)});
+  };
+  $('#admList').addEventListener('click',function(e){
+    var t=e.target.closest('button[data-s]'); if(!t)return;
+    if(t.dataset.s==='deleted'&&!t.dataset.armed){t.dataset.armed='1';t.textContent='Tap again to delete';return}
+    t.disabled=true; say('Saving…');
+    rpc('admin_set_status',{p_pin:pw,p_id:t.dataset.id,p_status:t.dataset.s}).then(function(res){return load().then(function(){say(res==='rebuilding'?'Saved. The website is rebuilding and will show the change in about two minutes.':'Saved. Turn on automatic publishing below so the website updates by itself.')})},function(err){t.disabled=false;say(err.message)});
+  });
+  $('#admLogin').addEventListener('submit',function(e){e.preventDefault();pw=$('#a-pw').value;load()});
+  $('#admSetup').addEventListener('submit',function(e){
+    e.preventDefault(); var a=$('#a-new').value;
+    if(a!==$('#a-new2').value){say('The two passwords are different.');return}
+    rpc('admin_set_pin',{p_new:a,p_old:$('#a-code').value.trim()}).then(function(){pw=a;load()},function(err){say(err.message)});
+  });
+  $('#admHook').addEventListener('submit',function(e){e.preventDefault();rpc('admin_set_hook',{p_pin:pw,p_url:$('#a-hook').value.trim()}).then(function(){$('#a-hook').value='';say('Saved.');load()},function(err){say(err.message)})});
+  $('#admReload').addEventListener('click',load);
+  $('#admOut').addEventListener('click',function(){pw='';try{sessionStorage.removeItem('sm-admin')}catch(_){};show('admLogin');say('Signed out.')});
+  if(pw)load(); else rpc('admin_has_pin').then(function(has){show(has?'admLogin':'admSetup')},function(){say('Can’t reach the review database right now.')});
+})();
 
 /* ---------- reveal on scroll ---------- */
 if('IntersectionObserver' in window&&!reduced){

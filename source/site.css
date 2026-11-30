@@ -806,3 +806,24 @@ footer.site nav{display:flex;flex-direction:column}
 .svc-inc li{display:flex;gap:10px;align-items:flex-start;color:var(--ink-2)}
 .svc-inc .ic{flex:none;width:18px;height:18px;margin-top:3px;color:var(--acc)}
 .svc-more{margin-top:var(--s5);display:flex;flex-wrap:wrap;gap:var(--s2);align-items:center;color:var(--ink-2)}
+
+/* reviews admin */
+.adm{display:grid;gap:var(--s5);max-width:860px}
+.adm-login{max-width:420px;display:grid;gap:var(--s4)}
+.adm-status:empty{display:none}
+.adm-status{padding:var(--s3) var(--s4);border-radius:10px;background:var(--sunk);color:var(--ink)}
+.adm-bar{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s3)}
+.adm-bar h2{margin-right:auto}
+.adm-list{display:grid;gap:var(--s3);margin-top:var(--s4)}
+.adm-card{padding:var(--s5);border-radius:14px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line);display:grid;gap:var(--s2)}
+.adm-card.st-pending{box-shadow:inset 0 0 0 2px var(--acc)}
+.adm-card.st-hidden{opacity:.7}
+.adm-card.is-focus{outline:3px solid var(--acc);outline-offset:3px}
+.adm-meta{font-size:.875rem;color:var(--ink-2);display:flex;gap:var(--s2);align-items:center;flex-wrap:wrap}
+.adm-badge{font-size:.75rem;font-weight:500;padding:2px 8px;border-radius:999px;background:var(--sunk);color:var(--ink)}
+.st-pending .adm-badge{background:var(--acc);color:#fff}
+.adm-text{white-space:pre-wrap}
+.adm-who{font-size:.9375rem;color:var(--ink-2)}
+.adm-hook{margin-top:var(--s5)}
+.adm-hook summary{cursor:pointer;font-weight:500}
+.adm-hook form{display:grid;gap:var(--s3);margin-top:var(--s3)}

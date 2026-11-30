@@ -23,6 +23,9 @@ ANALYTICS = ""
 # REVIEWS — newest first. Only publish reviews the guest agreed to share.
 # stars: 1–5 · when: "YYYY-MM"
 # ---------------------------------------------------------------------------
+# Reviews sent through the website form live in Supabase. Approved ones are added to this list at build time.
+REVIEWS_API = "https://qslyqdgpbngksgrxvlaz.supabase.co"
+REVIEWS_KEY = "sb_publishable_ivA9o1CHHfbvO2lpCVj4vg_HtBQvHiI"   # public key: can only add pending reviews and read approved ones
 REVIEWS = [
     {"name": "Harpreet", "country": "Austria", "trip": "langtang", "when": "2026-03", "stars": 5,
      "text": "I was in the Langtang Valley with Jenish in March and it was wonderful. He was a really good guide and took real care of us."},

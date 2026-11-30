@@ -1,6 +1,6 @@
 {
   "outputDirectory": "site",
-  "buildCommand": "",
+  "buildCommand": "python3 source/build.py || echo Build skipped: using the committed site folder",
   "framework": null,
   "cleanUrls": false,
   "redirects": [

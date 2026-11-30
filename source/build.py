@@ -39,19 +39,25 @@ def summit(t):
     if t["pl"] != "Max altitude": return ""
     return f'<span class="summit">{TRI}<span><span class="sr">Highest point </span>{e(t["peak"])}</span></span>'
 
+_SIZES_FILE = os.path.join(DIST, "img", "sizes.json")
+try: _SIZES = json.load(open(_SIZES_FILE))
+except Exception: _SIZES = {}
+
 def size(name):
-    from PIL import Image
-    return Image.open(os.path.join(DIST, "img", name + ".jpg")).size
+    if name not in _SIZES:
+        from PIL import Image
+        _SIZES[name] = list(Image.open(os.path.join(DIST, "img", name + ".jpg")).size)
+    return tuple(_SIZES[name])
 
 def variants(name):
     """WebP copies at a few widths (made once, then reused)."""
-    from PIL import Image
     w0, h0 = size(name)
     out_dir = os.path.join(DIST, "img", "w"); os.makedirs(out_dir, exist_ok=True)
     ws = [w for w in WIDTHS if w < w0] + [w0]
     for w in ws:
         p = os.path.join(out_dir, f"{name}-{w}.webp")
         if not os.path.exists(p):
+            from PIL import Image
             im = Image.open(os.path.join(DIST, "img", name + ".jpg")).convert("RGB")
             if w != w0: im = im.resize((w, round(h0 * w / w0)), Image.LANCZOS)
             im.save(p, "WEBP", quality=72, method=6)
@@ -334,10 +340,27 @@ def final_cta(h="Your next adventure starts with a conversation",
   </div>
 </section>'''
 
+def load_remote_reviews():
+    """Approved reviews from the website form. If the database can't be reached, the build goes on without them."""
+    import urllib.request
+    by_title = {t["title"]: t["id"] for t in TRIPS}
+    try:
+        req = urllib.request.Request(REVIEWS_API + "/rest/v1/reviews?select=name,country,trip,trip_month,stars,body,created_at&status=eq.approved&order=created_at.desc",
+                                     headers={"apikey": REVIEWS_KEY, "Authorization": "Bearer " + REVIEWS_KEY})
+        rows = json.load(urllib.request.urlopen(req, timeout=10))
+    except Exception as ex:
+        print("  reviews: database not reached, using data.py only (" + type(ex).__name__ + ")"); return []
+    out = [{"name": r["name"], "country": r["country"] or "", "trip": by_title.get(r["trip"], r["trip"]),
+            "when": r["trip_month"] or r["created_at"][:7], "stars": int(r["stars"]), "text": r["body"]} for r in rows]
+    print(f"  reviews: {len(out)} approved from the website form")
+    return out
+
 def review_card(r):
     t = TRIP.get(r["trip"]); trip = f'<a href="{t["slug"]}.html">{e(t["short"])}</a>' if t else e(r["trip"])
+    who = e(r["name"]) + (f', {e(r["country"])}' if r["country"] else "")
+    when = ", ".join(x for x in [trip, month(r["when"])] if x)
     return (f'<article class="rev-card" data-reveal>{stars(r["stars"], "Rated %d out of 5 by the traveller" % r["stars"])}<blockquote><p>{e(r["text"])}</p></blockquote>'
-            f'<footer><b>{e(r["name"])}</b>, {e(r["country"])}<br>{trip}, {month(r["when"])}</footer></article>')
+            f'<footer><b>{who}</b><br>{when}</footer></article>')
 
 def review_cards(items=None):
     items = REVIEWS if items is None else items
@@ -746,7 +769,7 @@ def build_guide():
 def build_reviews():
     cr = [("index.html", "Home"), (None, "Reviews")]
     rate = "".join(f'<input type="radio" name="stars" id="st{n}" value="{n}"><label for="st{n}" title="{n} star{"s" if n > 1 else ""}"><span class="sr">{n} star{"s" if n > 1 else ""}</span>{icon("star")}</label>' for n in range(1, 6))
-    trip_opts = '<option value="">Choose your trip</option>' + "".join(f'<option>{e(t["title"])}</option>' for t in TRIPS) + "<option>Custom trip</option>"
+    trip_opts = '<option value="">Choose your trip</option>' + "".join(f'<option value="{e(t["title"])}">{e(t["title"])}</option>' for t in TRIPS) + '<option value="Custom trip">Custom trip</option>'
     body = plain_head("Traveller stories", "Reviews from people who have trekked with Jenish. Each one is published with the traveller's permission, exactly as they wrote it.", crumbs(cr)) + f'''
 <section class="wrap sec-sm rev" aria-labelledby="rl-h">
   <div><h2 class="h3" id="rl-h">Published reviews</h2><div class="rev-list">{review_cards()}</div></div>
@@ -766,13 +789,13 @@ def build_reviews():
         <div class="field"><label for="r-when">When did you go (optional)</label><input id="r-when" name="when" type="month"></div>
       </div>
       <div class="field"><label for="r-text">Your review *</label><textarea id="r-text" name="text" rows="5" required aria-describedby="h-rtext e-rtext"></textarea><span class="hint" id="h-rtext">The trail, the teahouses, the people, the pace</span><span class="err" id="e-rtext" hidden>Please write a few words about your trip.</span></div>
-      <label class="check"><input type="checkbox" name="consent" id="r-consent"><span>Jenish may publish this review with my first name and country</span></label>
-      <p class="hint">Nothing is sent until you press send in WhatsApp. See the <a href="legal.html#privacy">privacy policy</a></p>
-      <div><button class="btn btn-primary" type="submit">{icon("message-circle")}Prepare review for WhatsApp</button></div>
+      <label class="check"><input type="checkbox" name="consent" id="r-consent"><span>Jenish may publish this review on this website with my first name and country</span></label>
+      <p class="hint">With the box ticked, your review is saved and Jenish publishes it after a quick check. Without it, it only goes to Jenish on WhatsApp. See the <a href="legal.html#privacy">privacy policy</a></p>
+      <div><button class="btn btn-primary" type="submit">{icon("send")}Send review</button></div>
     </form>
     <div class="rev-done" id="revDone" tabindex="-1" role="status" hidden>
       <h2 class="form-title" id="revDoneTitle"></h2>
-      <p>Your review isn't sent yet. Open WhatsApp and press send, or copy the text and email it to {EMAIL}.</p>
+      <p id="revDoneText">Your review isn't sent yet. Open WhatsApp and press send, or copy the text and email it to {EMAIL}.</p>
       <label class="sr" for="revMsg">Your review message</label><textarea id="revMsg" rows="7" readonly></textarea>
       <div class="acts"><a class="btn btn-primary btn-sm" id="revOpen" href="{WA}" target="_blank" rel="noopener">{icon("message-circle")}Open WhatsApp{EXT}</a><button class="btn btn-secondary btn-sm" id="revCopy" type="button">Copy review</button><button class="btn btn-secondary btn-sm" id="revReset" type="button">Edit</button></div>
     </div>
@@ -863,6 +886,36 @@ def build_legal():
     return page("legal.html", "Legal Notice, Privacy and Booking Terms",
                 "Legal notice, privacy policy and booking terms for private treks and tours with Jenish Maharjan in Nepal.", src, "", None, hero=False)
 
+def build_admin():
+    body = plain_head("Reviews", "Approve new reviews from the website. Approved ones go live after the site rebuilds, usually within two minutes.") + f'''
+<section class="wrap sec-sm adm" id="adm" data-api="{REVIEWS_API}" data-key="{REVIEWS_KEY}">
+  <p class="adm-status" id="admStatus" role="status" aria-live="polite"></p>
+  <form class="form-card adm-login" id="admSetup" hidden>
+    <h2 class="form-title">Set your password</h2>
+    <p class="hint">First time only. Use the setup code you were given, then choose a password with at least 8 characters.</p>
+    <div class="field"><label for="a-code">Setup code</label><input id="a-code" autocomplete="off" required></div>
+    <div class="field"><label for="a-new">New password</label><input id="a-new" type="password" autocomplete="new-password" minlength="8" required></div>
+    <div class="field"><label for="a-new2">Repeat password</label><input id="a-new2" type="password" autocomplete="new-password" minlength="8" required></div>
+    <div><button class="btn btn-primary" type="submit">Save password</button></div>
+  </form>
+  <form class="form-card adm-login" id="admLogin" hidden>
+    <h2 class="form-title">Sign in</h2>
+    <div class="field"><label for="a-pw">Password</label><input id="a-pw" type="password" autocomplete="current-password" required></div>
+    <div><button class="btn btn-primary" type="submit">Show reviews</button></div>
+  </form>
+  <div id="admPanel" hidden>
+    <div class="adm-bar"><h2 class="h3" id="admCount">Reviews</h2><button class="btn btn-secondary btn-sm" type="button" id="admReload">{icon("refresh-ccw")}Refresh</button><button class="btn btn-secondary btn-sm" type="button" id="admOut">Sign out</button></div>
+    <div class="adm-list" id="admList"></div>
+    <details class="form-card adm-hook"><summary>Automatic publishing</summary>
+      <p class="hint" id="admHookState"></p>
+      <form id="admHook"><div class="field"><label for="a-hook">Vercel deploy hook URL</label><input id="a-hook" type="url" autocomplete="off" placeholder="https://api.vercel.com/v1/integrations/deploy/..."></div>
+      <div><button class="btn btn-secondary btn-sm" type="submit">Save</button></div></form>
+    </details>
+  </div>
+</section>'''
+    s = page("admin.html", "Reviews admin", "Approve reviews.", body, "", None, hero=False)
+    return s.replace('<meta name="robots" content="index,follow,max-image-preview:large">', '<meta name="robots" content="noindex,nofollow">')
+
 def build_404():
     body = plain_head("This trail doesn't exist", "The page may have moved. Try one of these instead.", "",
                       f'<p class="acts"><a class="btn btn-primary" href="tours.html">Explore Treks</a><a class="btn btn-secondary" href="index.html">Home</a><a class="btn btn-secondary" href="{PLAN}">Plan Your Trip</a></p>')
@@ -937,6 +990,7 @@ def llms_full(pages):
 
 def main():
     os.makedirs(DIST, exist_ok=True)
+    REVIEWS.extend(load_remote_reviews())
     pages = {"index.html": build_home(), "tours.html": build_tours(), "guide.html": build_guide(), "reviews.html": build_reviews(),
              "faq.html": build_faq(), PLAN: build_plan(), "legal.html": build_legal()}
     for t in TRIPS: pages[t["slug"] + ".html"] = build_trip(t)
@@ -944,6 +998,8 @@ def main():
     for name, s in pages.items(): open(os.path.join(DIST, name), "w").write(s)
     open(os.path.join(DIST, "contact.html"), "w").write(build_contact_redirect())
     open(os.path.join(DIST, "404.html"), "w").write(build_404())
+    open(os.path.join(DIST, "admin.html"), "w").write(build_admin())
+    json.dump(_SIZES, open(_SIZES_FILE, "w"), indent=0, sort_keys=True)
     css = open(os.path.join(ROOT, "site.css")).read().replace("/*FONTS*/", open(os.path.join(ROOT, "fonts.css")).read())
     open(os.path.join(DIST, "site.css"), "w").write(css)
     open(os.path.join(DIST, "site.js"), "w").write(open(os.path.join(ROOT, "site.js")).read())
@@ -955,7 +1011,7 @@ def main():
     open(os.path.join(DIST, "robots.txt"), "w").write(robots_txt())
     open(os.path.join(DIST, "llms.txt"), "w").write(llms_txt())
     open(os.path.join(DIST, "llms-full.txt"), "w").write(llms_full(pages))
-    open(os.path.join(ROOT, "..", "vercel.json"), "w").write(json.dumps({"outputDirectory": os.path.basename(os.path.normpath(DIST)), "buildCommand": "", "framework": None, "cleanUrls": False, **VERCEL}, indent=2) + "\n")
+    open(os.path.join(ROOT, "..", "vercel.json"), "w").write(json.dumps({"outputDirectory": os.path.basename(os.path.normpath(DIST)), "buildCommand": "python3 source/build.py || echo Build skipped: using the committed site folder", "framework": None, "cleanUrls": False, **VERCEL}, indent=2) + "\n")
     print("built", len(pages), "pages")
 
 # ---------------------------------------------------------------- crawlers and AI assistants
@@ -965,10 +1021,11 @@ AI_SEARCH = ["OAI-SearchBot", "ChatGPT-User", "Claude-SearchBot", "Claude-User",
 AI_TRAIN = ["GPTBot", "ClaudeBot", "Google-Extended", "Applebot-Extended", "CCBot", "meta-externalagent"]
 def robots_txt():
     grp = lambda agents, rule: "".join(f"User-agent: {a}\n" for a in agents) + rule
+    rule = "Allow: /\nDisallow: /admin.html\n"
     return ("# Somewhere in Mountains: every public page may be crawled, indexed and cited.\n\n"
-            + grp(AI_SEARCH, "Allow: /\n") + "\n"
-            + grp(AI_TRAIN, "Allow: /\n") + "\n"
-            + grp(["*"], "Allow: /\n") + f"\nSitemap: {url('sitemap.xml')}\n")
+            + grp(AI_SEARCH, rule) + "\n"
+            + grp(AI_TRAIN, rule) + "\n"
+            + grp(["*"], rule) + f"\nSitemap: {url('sitemap.xml')}\n")
 
 def llms_txt():
     trips = lambda kind: "".join(f"- [{t['title']}]({url(t['slug'] + '.html')}): {t['duration']}. {t['desc']}\n" for t in TRIPS if (t["type"] == "trek") == (kind == "trek"))
