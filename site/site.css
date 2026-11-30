@@ -864,3 +864,24 @@ footer.site nav{display:flex;flex-direction:column}
 .adm-hookstate.is-on{background:#e3f1e8;color:#1d5a35}
 .adm-hookstate.is-off{background:var(--sunk);color:var(--ink)}
 .adm-hookmsg{font-size:.9375rem;color:var(--ink)}
+
+/* travel guides */
+.guide-layout{padding-block:var(--s8) 0}
+.guide-body{max-width:72ch;display:grid;gap:var(--s8)}
+.guide-meta{display:flex;align-items:center;gap:8px;font-size:.875rem;color:var(--ink-2)}
+.guide-meta .ic{width:16px;height:16px}
+.guide-toc{padding:var(--s5) var(--s6);border-radius:14px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}
+.guide-toc .k{font-size:.875rem;color:var(--muted);margin-bottom:var(--s2)}
+.guide-toc ol{display:grid;gap:6px;padding-left:1.25em}
+.gsec{display:grid;gap:var(--s4)}
+.gsec p,.gsec li{color:var(--ink-2);line-height:1.65}
+.gsec ul,.guide-steps{display:grid;gap:var(--s2);padding-left:1.25em}
+.gsec ul li::marker{color:var(--acc)}
+.gsec a,.guide-foot a,.guide-links a{color:var(--ink);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:2px}
+.gsec .cmp a{text-decoration:none}
+.guide-foot{display:grid;gap:var(--s3);padding-top:var(--s6);box-shadow:inset 0 1px 0 var(--line)}
+.gsrc{display:grid;gap:6px;padding-left:1.25em;color:var(--ink-2)}
+.guide-grid{list-style:none;padding:0;display:grid;gap:var(--s6);grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr))}
+.guide-grid .more-card{height:100%}
+.guide-links{display:flex;flex-wrap:wrap;align-items:center;gap:6px;color:var(--ink-2)}
+.guide-links .ic{width:16px;height:16px;color:var(--muted)}

@@ -10,6 +10,7 @@ import json, datetime, os, re, shutil, html as H
 BUILT = datetime.date.today().isoformat()
 from urllib.parse import quote, urlencode
 from data import *
+from guides import GUIDES, REVIEWED
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 DIST = os.path.join(ROOT, "..", "site")
@@ -234,7 +235,7 @@ def footer():
       <a class="btn btn-light btn-sm" href="{PLAN}">Plan Your Trip</a>
     </div>
     <nav aria-label="Treks"><span class="k">Treks</span>{treks}<a href="tours.html">All treks and tours</a></nav>
-    <nav aria-label="More"><span class="k">More</span><a href="guide.html">Meet Your Guide</a>{"".join(f'<a href="{s["slug"]}.html">{e(s["crumb"])}</a>' for s in SERVICE_PAGES)}<a href="reviews.html">Reviews</a><a href="faq.html">FAQ</a></nav>
+    <nav aria-label="More"><span class="k">More</span><a href="guide.html">Meet Your Guide</a><a href="guides.html">Travel guides</a>{"".join(f'<a href="{s["slug"]}.html">{e(s["crumb"])}</a>' for s in SERVICE_PAGES)}<a href="reviews.html">Reviews</a><a href="faq.html">FAQ</a></nav>
     <nav aria-label="Legal"><span class="k">Legal</span><a href="legal.html#imprint">Legal notice</a><a href="legal.html#privacy">Privacy policy</a><a href="legal.html#terms">Booking terms</a></nav>
     <address><span class="k">Contact</span>
       <a href="{WA}" target="_blank" rel="noopener">{icon("message-circle")}<span>WhatsApp <span class="nw">{WA_DISPLAY}</span></span>{EXT}</a>
@@ -654,6 +655,7 @@ def build_trip(t):
       <h2 class="h3" id="prep-h">Preparation and safety</h2>
       <p>{"We meet the day before in Thamel or Lakeside to check your gear and rent anything missing at local prices." if is_trek else "Bring clothes that can get wet, sun cream and a change for the evening. Helmets, life jackets and paddle jackets are provided."}</p>
       {safety}
+      <p class="guide-links">{icon("book-open")}Read before you go: {guide_links_for(t)}</p>
     </section>
     <section aria-labelledby="price-h" class="tsec">
       <h2 class="h3" id="price-h">Price</h2>
@@ -886,6 +888,85 @@ def build_legal():
     return page("legal.html", "Legal Notice, Privacy and Booking Terms",
                 "Legal notice, privacy policy and booking terms for private treks and tours with Jenish Maharjan in Nepal.", src, "", None, hero=False)
 
+# ---------------------------------------------------------------- TRAVEL GUIDES
+GUIDE_BY = {g["slug"]: g for g in GUIDES}
+
+def guide_links_for(t):
+    picks = (["best-time-to-trek-in-nepal", "nepal-trekking-permits", "altitude-sickness-trekking-nepal", "nepal-trekking-packing-list"] if t["type"] == "trek"
+             else ["best-time-to-trek-in-nepal", "nepal-trekking-packing-list", "getting-to-nepal-trailheads"])
+    return ", ".join(f'<a href="{s}.html">{e(GUIDE_BY[s]["crumb"].capitalize())}</a>' for s in picks)
+
+def inline(text):
+    """Escape, then turn [label](page.html) into links. Only site-relative links are allowed in guide text."""
+    out = e(text)
+    return re.sub(r"\[([^\]]+)\]\(([a-z0-9-]+\.html(?:#[a-z0-9-]+)?)\)", lambda m: f'<a href="{m.group(2)}">{m.group(1)}</a>', out)
+
+def guide_block(blk):
+    if blk == "TRIP_SEASONS":
+        rows = "".join(f'<tr><th scope="row"><a href="{t["slug"]}.html">{e(t["title"])}</a></th><td>{e(t["season"])}</td><td>{e(t["peak"]) if t["pl"] == "Max altitude" else "–"}</td></tr>' for t in TRIPS)
+        return (f'<div class="scroll-x cmp-wrap" tabindex="0" role="region" aria-label="Best months per trip, scrollable"><table class="cmp"><caption class="sr">Best months for each trip</caption>'
+                f'<thead><tr><th scope="col">Trip</th><th scope="col">Best months</th><th scope="col">Highest point</th></tr></thead><tbody>{rows}</tbody></table></div>')
+    if blk == "SEASON_TABLE":
+        return season_table(["trek", "raft", "safari"], "Trekking, rafting and safari season by month")
+    if blk == "TRIP_ALTITUDES":
+        treks = sorted([t for t in TRIPS if t["pl"] == "Max altitude"], key=lambda t: -int(re.sub(r"[^0-9]", "", t["peak"].split("(")[0]) or 0))
+        rows = "".join(f'<tr><th scope="row"><a href="{t["slug"]}.html">{e(t["title"])}</a></th><td>{e(t["peak"])}</td><td>{t["duration"]}</td></tr>' for t in treks)
+        return (f'<div class="scroll-x cmp-wrap" tabindex="0" role="region" aria-label="Highest point per trek, scrollable"><table class="cmp"><caption class="sr">Highest point of each trek</caption>'
+                f'<thead><tr><th scope="col">Trek</th><th scope="col">Highest point</th><th scope="col">Duration</th></tr></thead><tbody>{rows}</tbody></table></div>')
+    if blk == "TRIP_STEPS":
+        return '<ol class="guide-steps">' + "".join(f"<li><b>{e(a)}.</b> {e(b)}</li>" for a, b in STEPS) + "</ol>"
+    if isinstance(blk, tuple) and blk[0] == "ul":
+        return "<ul>" + "".join(f"<li>{inline(x)}</li>" for x in blk[1]) + "</ul>"
+    if isinstance(blk, tuple) and blk[0] == "table":
+        head = "".join(f'<th scope="col">{e(h)}</th>' for h in blk[1])
+        rows = "".join("<tr>" + "".join((f'<th scope="row">{inline(c)}</th>' if i == 0 else f"<td>{inline(c)}</td>") for i, c in enumerate(r)) + "</tr>" for r in blk[2])
+        return f'<div class="scroll-x cmp-wrap" tabindex="0" role="region" aria-label="Table, scrollable"><table class="cmp"><thead><tr>{head}</tr></thead><tbody>{rows}</tbody></table></div>'
+    return f"<p>{inline(blk)}</p>"
+
+def build_guide_page(g):
+    cr = [("index.html", "Home"), ("guides.html", "Travel guides"), (None, g["crumb"])]
+    ids = [f"g{i}" for i in range(len(g["sections"]))]
+    toc = "".join(f'<li><a href="#{i}">{e(h)}</a></li>' for i, (h, _) in zip(ids, g["sections"]))
+    secs = "".join(f'<section class="gsec" aria-labelledby="{i}"><h2 class="h3" id="{i}">{e(h)}</h2>{"".join(guide_block(x) for x in blocks)}</section>' for i, (h, blocks) in zip(ids, g["sections"]))
+    trips = [TRIP[x] for x in g["trips"]]
+    src = ("<h2 class=\"sub-h\">Sources</h2><ul class=\"gsrc\">" + "".join(f'<li><a href="{u}" target="_blank" rel="noopener">{e(n)}</a></li>' for n, u in g["sources"]) + "</ul>") if g["sources"] else ""
+    others = "".join(f'<li><a href="{o["slug"]}.html">{e(o["title"])}</a></li>' for o in GUIDES if o is not g)
+    d = REVIEWED.split("-"); rev = f"{int(d[2])} {MONTHS[int(d[1]) - 1]} {d[0]}"
+    body = photo_hero(g["img"], g["alt"], e(g["title"]), f'<p class="sub" style="--i:2">{e(g["lede"])}</p>', crumbs(cr)) + f'''
+<div class="wrap guide-layout">
+  <article class="guide-body">
+    <p class="guide-meta">{icon("calendar")}Reviewed {rev} by Somewhere in Mountains</p>
+    <nav class="guide-toc" aria-label="On this page"><p class="k">On this page</p><ol>{toc}</ol></nav>
+    {secs}
+    <section class="gsec" aria-labelledby="gfaq-h"><h2 class="h3" id="gfaq-h">Questions</h2>{faq_list(g["faqs"], "q", False, 3)}</section>
+    <footer class="guide-foot">{src}<h2 class="sub-h">More travel guides</h2><ul class="gsrc">{others}</ul></footer>
+  </article>
+</div>
+<section class="wrap tours" aria-labelledby="gt-h">
+  <h2 class="h2" id="gt-h" data-reveal>Treks in this guide</h2>
+  <ul class="tgrid">{"".join(trip_card(t, i) for i, t in enumerate(trips))}</ul>
+</section>
+{final_cta()}'''
+    page_url = url(g["slug"] + ".html")
+    ld = [{"@context": "https://schema.org", "@type": "Article", "headline": g["title"], "description": g["meta"], "url": page_url,
+           "mainEntityOfPage": page_url, "image": url("img/" + g["img"] + ".jpg"), "dateModified": REVIEWED, "inLanguage": "en",
+           "author": {"@id": url("") + "#business"}, "publisher": {"@id": url("") + "#business"},
+           "about": [{"@type": "TouristTrip", "name": t["title"], "url": url(t["slug"] + ".html")} for t in trips]},
+          crumbs_ld(cr), faq_ld(g["faqs"])]
+    return page(g["slug"] + ".html", g["title"], g["meta"], body, "", ld, og_img=g["img"])
+
+def build_guides_hub():
+    cr = [("index.html", "Home"), (None, "Travel guides")]
+    cards = "".join(f'''<li data-reveal style="--i:{i % 3}"><a class="more-card" href="{g["slug"]}.html">{pic(g["img"], "", "(min-width: 1024px) 33vw, 100vw", lazy=i > 2)}<span class="more-body"><b>{e(g["title"])}</b><span>{e(g["lede"])}</span></span></a></li>''' for i, g in enumerate(GUIDES))
+    body = plain_head("Travel guides for trekking in Nepal", "Practical answers before you go: when to trek, which permits you need, altitude, packing and how to reach the trail.", crumbs(cr)) + f'''
+<section class="wrap sec-sm" aria-labelledby="gl-h"><h2 class="sr" id="gl-h">All guides</h2><ul class="guide-grid">{cards}</ul></section>
+{final_cta()}'''
+    ld = [{"@context": "https://schema.org", "@type": "ItemList", "name": "Travel guides for trekking in Nepal",
+           "itemListElement": [{"@type": "ListItem", "position": i + 1, "name": g["title"], "url": url(g["slug"] + ".html")} for i, g in enumerate(GUIDES)]},
+          crumbs_ld(cr)]
+    return page("guides.html", "Nepal Trekking Guides: Seasons, Permits, Altitude",
+                "Practical guides for trekking in Nepal: the best time to go, permits by region, altitude sickness, packing list, first treks and getting to the trailheads.", body, "", ld, hero=False)
+
 def build_admin():
     body = plain_head("Reviews", "Approve new reviews from the website. Approved ones go live after the site rebuilds, usually within two minutes.") + f'''
 <section class="wrap sec-sm adm" id="adm" data-api="{REVIEWS_API}" data-key="{REVIEWS_KEY}">
@@ -995,6 +1076,8 @@ def main():
              "faq.html": build_faq(), PLAN: build_plan(), "legal.html": build_legal()}
     for t in TRIPS: pages[t["slug"] + ".html"] = build_trip(t)
     for s in SERVICE_PAGES: pages[s["slug"] + ".html"] = build_service(s)
+    pages["guides.html"] = build_guides_hub()
+    for g in GUIDES: pages[g["slug"] + ".html"] = build_guide_page(g)
     for name, s in pages.items(): open(os.path.join(DIST, name), "w").write(s)
     open(os.path.join(DIST, "contact.html"), "w").write(build_contact_redirect())
     open(os.path.join(DIST, "404.html"), "w").write(build_404())
@@ -1047,6 +1130,9 @@ def llms_txt():
 ## Rafting and safari
 
 {trips("other")}
+## Travel guides
+
+{"".join(f"- [{g['title']}]({url(g['slug'] + '.html')}): {g['meta']}" + chr(10) for g in GUIDES)}
 ## About and planning
 
 - [Meet the guide]({url("guide.html")}): who Jenish is and how he guides private treks
