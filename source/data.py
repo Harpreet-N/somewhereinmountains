@@ -26,6 +26,8 @@ ANALYTICS = ""
 REVIEWS = [
     {"name": "Harpreet", "country": "Austria", "trip": "langtang", "when": "2026-03", "stars": 5,
      "text": "I was in the Langtang Valley with Jenish in March and it was wonderful. He was a really good guide and took real care of us."},
+    {"name": "Asif H", "country": "Bangladesh", "trip": "abc", "when": "2021-12", "stars": 5,
+     "text": "We trekked to ABC together. I really enjoyed our time together and how friendly Jenis was! All the best."},
 ]
 
 TYPE = {"trek": "Trekking", "raft": "Rafting", "safari": "Rafting and safari"}
