@@ -493,6 +493,11 @@ def build_home():
   {season_table(["trek", "raft", "safari"], "Best months for trekking, Trishuli rafting and Chitwan safari in Nepal")}
 </section>
 
+<section class="wrap sec" id="guides" aria-labelledby="guides-h">
+  {head("Before you go", "Practical guides to plan your trek: when to go, permits, altitude, packing and getting to the trail.", "guides-h", f'<a class="link-arrow" href="guides.html">All travel guides{icon("arrow-right")}</a>')}
+  <ul class="home-guides">{"".join(f'<li data-reveal style="--i:{i % 3}"><a href="{g["slug"]}.html"><b>{e(g["title"])}</b><span>{e(g["lede"])}</span></a></li>' for i, g in enumerate(GUIDES))}</ul>
+</section>
+
 <section id="faq" class="rule" aria-labelledby="faq-h">
   <div class="wrap sec faq">
     <div class="faq-intro" data-reveal><h2 class="h2" id="faq-h">Questions travellers ask</h2><p class="lede"><a href="faq.html">See all {len(FAQS)} questions</a> or <a href="{wa("Namaste Jenish! I have a question.")}" target="_blank" rel="noopener">ask Jenish on WhatsApp{EXT}</a></p></div>
